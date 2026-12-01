@@ -1,0 +1,10 @@
+﻿# Python Virtual Environment
+env/
+venv/
+__pycache__/
+*.pyc
+
+# Node / Next.js
+node_modules/
+.next/
+.env.local
