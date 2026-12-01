@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
@@ -40,12 +40,13 @@ pwd_context = CryptContext(
 security = HTTPBearer()
 
 # MODEL DATA STOCK BARANG
+# MODEL DATA STOCK BARANG DENGAN VALIDASI
 class Barang(BaseModel):
-    kode_barang: str
-    nama_barang: str
-    kategori: str
-    stok: int
-    harga: float
+    kode_barang: str = Field(..., min_length=1, description="Kode unik barang")
+    nama_barang: str = Field(..., min_length=1, description="Nama barang")
+    kategori: str = Field(..., min_length=1, description="Kategori barang")
+    stok: int = Field(..., ge=0, description="Jumlah stok tidak boleh kurang dari 0")
+    harga: float = Field(..., ge=0, description="Harga barang tidak boleh negatif")
     deskripsi: Optional[str] = "-"
 
 # MODEL LOGIN
@@ -157,7 +158,19 @@ async def read_all_items():
         "total": len(result),
         "items": result
     }
-
+# CEK STOK MENIPIS (Stok <= batas tertentu, default 5)
+@app.get("/items/low-stock")
+async def get_low_stock(threshold: int = 5):
+    low_items = [
+        {"id": item_id, **data}
+        for item_id, data in items_db.items()
+        if data["stok"] <= threshold
+    ]
+    return {
+        "threshold": threshold,
+        "total_low_stock": len(low_items),
+        "items": low_items
+    }
 # READ BY ID - GET (Untuk tombol "Muat Data (GET)" berdasarkan Target ID)
 @app.get("/items/{item_id}")
 async def read_item(item_id: int):
